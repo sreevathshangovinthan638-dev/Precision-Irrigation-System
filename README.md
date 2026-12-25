@@ -1,5 +1,7 @@
 # Irrigation planner
 
+[Live demo](https://sv638-irrigation.onrender.com) · [GitHub](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System) · Verified on 25 December 2026 at 390 px. Use fictional data only. Allow time for a cold start. [Verification](PROJECT_STATUS.md)
+
 Estimate next-day soil moisture and simulate scheduled watering with rain and crop conditions.
 
 ![Verified local screen](app/preview.png)

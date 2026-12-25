@@ -1,6 +1,8 @@
 # Irrigation planner hosting
 
-Use a Hugging Face Docker Space on CPU Basic only. Copy app/SPACE.md as README.md, the Dockerfile, .dockerignore, requirements.txt and required Python modules and CSVs from app into the Space root. Exclude SQLite, keys, virtual environments, tests and local model files. Verify /_stcore/health and then complete the README workflow and download the JSON report. Do not enable paid storage or accelerators.
+[Live demo](https://sv638-irrigation.onrender.com) · [GitHub](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System) · Verified on 25 December 2026 at 390 px. Use fictional data only. Allow time for a cold start.
+
+Render Free runs Streamlit in Docker on CPU. Use app as the root directory, PUBLIC_DEMO=1 and /_stcore/health for checks. History is session-only.
 
 PUBLIC_DEMO=1 enables fictional input and keeps only the latest 100 events in the current session. No operator password is required in this mode. Private local mode uses DASH_PASSWORD. Public MQTT and training-set uploads are disabled. Restarting clears session data.
 
@@ -8,6 +10,7 @@ PUBLIC_DEMO=1 enables fictional input and keeps only the latest 100 events in th
 
 Session history contains timestamped event dictionaries. In private local mode SQLite stores events(t, data).
 
+
 ## Verification
 
-Local validation passed 3 test methods. See [mobile capture](app/mobile.png). Hosting and database access must be confirmed separately.
+3 local tests passed. Recorded a simulated reading and verified the JSON export. [Mobile preview](app/mobile.png).
