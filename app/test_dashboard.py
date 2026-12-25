@@ -1,34 +1,46 @@
-import unittest
 import os
-from pathlib import Path
+import unittest
+from unittest.mock import Mock, patch
+
+from streamlit.testing.v1 import AppTest
 
 
-class TestApp(unittest.TestCase):
-    def test_flow(self):
-        from streamlit.testing.v1 import AppTest
-
+class Irrigation(unittest.TestCase):
+    def setUp(self):
         os.environ["DASH_PASSWORD"] = "testing-local-only"
-        app = AppTest.from_file("app.py", default_timeout=120)
-        app.session_state["signed"] = True
-        app.run()
-        self.assertFalse(app.exception)
-        if Path("engine.py").exists():
-            from engine import fit, predict
-            import pandas as pd
+        self.app = AppTest.from_file("app.py", default_timeout=120)
+        self.app.session_state["signed"] = True
+        self.app.run()
+        self.assertFalse(self.app.exception)
 
-            for f in Path(".").glob("*.csv"):
-                data = pd.read_csv(f)
-                bundle = fit(data, "normal" if f.stem == "traffic" else "0")
-                pred, weights = predict(data.drop(columns="label").iloc[:1], bundle)
-                print(f, bundle[-2])
-                self.assertTrue(0 <= pred["risk"] <= 1)
-                self.assertTrue(len(weights))
-        else:
-            app.checkbox[0].check().run()
-            self.assertTrue(app.error)
-            self.assertFalse(app.exception)
-            if not Path("forecast.py").exists():
-                app.checkbox[0].uncheck()
-                app.checkbox[1].check().run()
-                self.assertTrue(app.error)
-                self.assertFalse(app.exception)
+    def metrics(self):
+        self.assertFalse(self.app.exception)
+        return {m.label: m.value for m in self.app.metric}
+
+    def test_sensor_fault_overrides_manual_on(self):
+        self.app.radio[0].set_value("On").run()
+        self.assertEqual(self.metrics()["Litres"], "5")
+        self.app.checkbox[0].check().run()
+        self.assertTrue(self.app.error)
+        self.assertEqual(self.metrics(), {"Status": "Sensor fault"})
+
+    def test_crop_and_rain_scheduling(self):
+        self.app.slider[2].set_value(12).run()
+        self.assertEqual(self.metrics()["Status"], "Water")
+        self.app.selectbox[0].select("Potato").run()
+        self.assertEqual(self.metrics()["Target"], "18")
+        self.app.number_input[0].set_value(6.0).run()
+        self.assertEqual(self.metrics()["Status"], "Hold")
+        self.app.radio[0].set_value("On").run()
+        self.assertEqual(self.metrics()["Status"], "Water")
+        self.app.radio[0].set_value("Off").run()
+        self.assertEqual(self.metrics()["Litres"], "0")
+
+    def test_forecast_response(self):
+        response = Mock()
+        response.json.return_value = {"daily": {"precipitation_sum": [8.5]}}
+        with patch("requests.get", return_value=response):
+            next(b for b in self.app.button if "forecast" in b.label).click().run()
+        self.assertEqual(self.metrics()["Rain"], "8.5")
+        self.assertEqual(self.metrics()["Status"], "Hold")
+
