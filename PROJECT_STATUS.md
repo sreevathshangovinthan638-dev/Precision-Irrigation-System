@@ -1,0 +1,19 @@
+# Irrigation planner · local validation
+
+**In progress.** [GitHub](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System) · Local execution only · Hosted deployment pending.
+
+The local AgriSenseAI code was a leaf disease classifier. Built a separate irrigation simulator.
+
+## Evidence
+
+1 automated test methods passed locally. Streamlit dashboard opened locally. [Browser capture](app/preview.png).
+
+Field-data benchmark, sensor failure path and dashboard render. Edge recorded a reading and displayed the report control.
+
+## Remaining verification and limitations
+
+Physical sensor calibration, broker connectivity, weather UI integration, actual flow, pump actuation and measured water savings. The forecast is trained on Belgian fields and the control rule is illustrative. Treat any feature outside the listed checks as unverified. GitHub Actions is configured separately from local validation.
+
+## Resume description
+
+Evaluated next-day moisture regression with held-out field experiments and built a simulated irrigation scheduler with water accounting.
