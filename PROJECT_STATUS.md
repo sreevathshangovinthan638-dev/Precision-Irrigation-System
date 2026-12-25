@@ -21,3 +21,7 @@ Evaluated next-day moisture regression with held-out field experiments and built
 ## Follow-up verification
 
 The dashboard labels manual decisions and automatic reasons, charts cumulative simulated litres and counts avoided cycles. JSON reports include the input source, alert and control mode.
+
+## Deployment preparation
+
+[Hosting guide](DEPLOYMENT.md) · Local 390 px browser workflow passed. Cloud verification is tracked separately.

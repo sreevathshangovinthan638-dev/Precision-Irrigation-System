@@ -63,7 +63,7 @@ if farm:
     control = st.radio("Simulated pump", ["Auto", "On", "Off"], horizontal=True)
 else:
     control = st.radio("Ventilation animation", ["Auto", "On", "Off"], horizontal=True)
-live = st.toggle("Read localhost MQTT · " + topic)
+live = False if PUBLIC else st.toggle("Read localhost MQTT · " + topic)
 broken = st.checkbox("Simulate sensor failure")
 temperature = st.slider("Temperature °C", 0, 100, 28)
 if farm:
@@ -184,22 +184,12 @@ def monitor():
     if live and st.session_state.get("last") != (stamp, stale):
         st.session_state.last = (stamp, stale)
         record = True
-    history(result if record else None)
+    saved=history(result if record else None)
     if farm:
-        with closing(sqlite3.connect("events.sqlite3")) as db, db:
-            volumes = [
-                e["litres"]
-                for d, in db.execute("select data from events")
-                if "litres" in (e := json.loads(d))
-            ]
-            if volumes:
-                st.metric("Avoided cycles", f"{volumes.count(0)} of {len(volumes)}")
-                st.line_chart(
-                    pd.DataFrame({"Cumulative simulated litres": volumes}).cumsum()
-                )
-            st.write(
-                f"Simulation · {sum(volumes)} L used · {5*len(volumes)-sum(volumes)} L below a 5 L per reading baseline"
-            )
-
+        volumes=[row["litres"] for row in saved if "litres" in row]
+        if volumes:
+            st.metric("Avoided cycles",f"{volumes.count(0)} of {len(volumes)}")
+            st.line_chart(pd.DataFrame({"Cumulative simulated litres":list(reversed(volumes))}).cumsum())
+        st.write(f"Simulation · {sum(volumes)} L used · {5*len(volumes)-sum(volumes)} L below a 5 L per reading baseline")
 
 monitor()
