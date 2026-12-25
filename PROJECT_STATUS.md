@@ -18,3 +18,6 @@ Physical sensor calibration, broker connectivity, actual flow, pump actuation an
 
 Evaluated next-day moisture regression with held-out field experiments and built a simulated irrigation scheduler with water accounting.
 
+## Follow-up verification
+
+The dashboard labels manual decisions and automatic reasons, charts cumulative simulated litres and counts avoided cycles. JSON reports include the input source, alert and control mode.

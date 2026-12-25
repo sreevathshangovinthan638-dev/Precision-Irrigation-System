@@ -49,3 +49,7 @@ On 1,096 pairs, the grouped 25% experiment holdout with seed 9 yielded mean abso
 Optional simulation input uses a trusted, isolated localhost MQTT broker on port 1883. Publish non-retained JSON to demo/irrigation every five seconds. Example payload `{"temperature": 26, "moisture": 20, "humidity": 51}`. A reading expires after 15 seconds. The dashboard never publishes actuator commands. There is no physical hardware interface.
 
 See [project status](PROJECT_STATUS.md) for verification boundaries and remaining work.
+
+## Follow-up verification
+
+The dashboard labels manual decisions and automatic reasons, charts cumulative simulated litres and counts avoided cycles. JSON reports include the input source, alert and control mode.

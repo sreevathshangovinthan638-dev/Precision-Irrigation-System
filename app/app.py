@@ -111,6 +111,15 @@ def evaluate(data, control, broken):
                 rain=rain,
                 target=target,
                 forecast=round(prediction, 2),
+                reason=(
+                    "Manual " + control
+                    if control != "Auto"
+                    else (
+                        "Rain hold"
+                        if rain >= 3
+                        else "Forecast below target" if pump else "Target met"
+                    )
+                ),
                 litres=5 if pump else 0,
                 schedule="Next 06:00 · 5 min" if pump else "Recheck tomorrow",
             )
@@ -166,9 +175,14 @@ def monitor():
         st.caption(
             "Auto schedules one 5 L cycle below the crop target when rain is under 3 mm. Hot, dry air raises the demo target by two."
         )
+    result["alert"] = result["status"] in ("Watch", "Alarm", "Sensor fault")
+    result["source"] = "MQTT" if live else "simulator"
+    result["control"] = control
+    if result["alert"]:
+        st.toast("Simulated alert · " + result["status"])
     record = st.button("Record reading")
-    if live and st.session_state.get("last") != state.get("sample", ("",))[0]:
-        st.session_state.last = state.get("sample", ("",))[0]
+    if live and st.session_state.get("last") != (stamp, stale):
+        st.session_state.last = (stamp, stale)
         record = True
     history(result if record else None)
     if farm:
@@ -178,6 +192,11 @@ def monitor():
                 for d, in db.execute("select data from events")
                 if "litres" in (e := json.loads(d))
             ]
+            if volumes:
+                st.metric("Avoided cycles", f"{volumes.count(0)} of {len(volumes)}")
+                st.line_chart(
+                    pd.DataFrame({"Cumulative simulated litres": volumes}).cumsum()
+                )
             st.write(
                 f"Simulation · {sum(volumes)} L used · {5*len(volumes)-sum(volumes)} L below a 5 L per reading baseline"
             )

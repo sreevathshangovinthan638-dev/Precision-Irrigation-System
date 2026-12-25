@@ -22,7 +22,8 @@ class Irrigation(unittest.TestCase):
         self.assertEqual(self.metrics()["Litres"], "5")
         self.app.checkbox[0].check().run()
         self.assertTrue(self.app.error)
-        self.assertEqual(self.metrics(), {"Status": "Sensor fault"})
+        self.assertEqual(self.metrics()["Status"], "Sensor fault")
+        self.assertNotIn("Litres", self.metrics())
 
     def test_crop_and_rain_scheduling(self):
         self.app.slider[2].set_value(12).run()
