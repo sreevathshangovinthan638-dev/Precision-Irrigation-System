@@ -1,1 +1,89 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Irrigation planner</title><meta http-equiv="refresh" content="0;url=https://sv638-irrigation.onrender.com/"><h1>Irrigation planner</h1><a href="https://sv638-irrigation.onrender.com/">Open Streamlit dashboard</a></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Irrigation planner</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f2;color:#17342f;font:16px/1.55 system-ui;margin:auto;max-width:1120px;padding:24px}h1,h2,p{margin:0 0 12px}header{background:#113d38;color:white;padding:28px;border-radius:20px;margin-bottom:20px}h1{font:normal clamp(32px,5vw,58px) Georgia}small{letter-spacing:.1em;color:#aeead4;font-weight:bold}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:18px}section,article{min-width:0;background:white;padding:22px;border:1px solid #dce3de;border-radius:18px}article{margin-top:18px}label{display:block;margin:12px 0}input,select,textarea,button,a{accent-color:#126355;font:inherit}button,a{display:inline-block;background:#126355;color:white;border:0;border-radius:9px;padding:10px 15px;margin:6px 4px 6px 0;cursor:pointer}input:not([type=checkbox]),select,textarea{width:100%;padding:6px;background:#f2f7f5;border:1px solid #c3d6d1;border-radius:6px}output{float:right;font-weight:bold}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #dee9e3;white-space:nowrap}summary{cursor:pointer;color:#135845;font-weight:bold}#state{font:34px Georgia;color:#126355;padding:12px 0}#state.warn{color:#a63719}canvas{width:100%}[hidden]{display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}button.secondary{background:#e9efec;color:#16584c}
+</style>
+<header><small>PUBLIC DEMO &nbsp; / &nbsp; BROWSER SESSION</small><h1>Irrigation planner</h1>Software simulation only. Fictional thresholds. No physical outputs, certified protection or emergency dispatch.</header>
+<main><section id="controls"><h2>Simulated readings</h2><label>Crop<select id="crop"><option>Spinach</option><option>Potato</option></select></label><label>Day after planting<output for="day"></output><input id="day" type="range" min="1" max="120" value="40"></label><button id="weather">Load Coimbatore forecast</button><div id="notice"></div><label>Rain today · mm<input type="number" min="0" step="any" value="0" id="rain"></label><label>Simulated pump<select id="control"><option>Auto</option><option>On</option><option>Off</option></select></label><label><input type="checkbox" id="broken"> Simulate sensor failure</label><label>Temperature °C<output for="temperature"></output><input id="temperature" type="range" min="0" max="100" value="28"></label><label>Soil moisture<output for="moisture"></output><input id="moisture" type="range" min="0" max="50" value="17"></label><label>Humidity %<output for="humidity"></output><input id="humidity" type="range" min="0" max="100" value="60"></label><button id="record">Record reading</button><p>Auto schedules 5 L below target with less than 3 mm rain. Hot dry air raises the target by two.</p><details><summary>Field benchmark · 1,096 pairs</summary>Held-out experiment MAE · Persistence 0.625 · Ridge 0.616 · Forest 0.651. Ridge drives the forecast. Irrigatie2.0 by Willem Coudron, CC BY 4.0. <a href="https://zenodo.org/records/7307969">Data source</a></details></section>
+<section aria-live="polite"><h2>Result</h2><div id="state"></div><div id="details"></div></section></main>
+<article><h2>Event history</h2><p id="count"></p><label><input type="checkbox" id="filter"> Show flagged events only</label><div id="rows"></div><a id="download" download="events.json">Download report</a><button class="secondary" id="clear">Clear demo history</button><div id="summary"></div></article>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value,num=id=>Number(val(id)),checked=id=>$(id).checked;
+let historyRows=[],url;
+function table(parent,list){
+ parent.replaceChildren();if(!list.length)return;
+ let wrap=document.createElement('div'),t=document.createElement('table'),keys=[...new Set(list.flatMap(Object.keys))];
+ wrap.className='scroll';wrap.append(t);parent.append(wrap);
+ for(const row of [null,...list]){
+  const tr=t.insertRow();
+  for(const k of keys){const c=document.createElement(row?'td':'th');tr.append(c);const v=row?row[k]:k;c.textContent=typeof v==='object'?JSON.stringify(v):v??''}
+ }
+}
+function render(){
+ const rows=historyRows.filter(x=>!checked('filter')||x.alert);
+ $('count').textContent=historyRows.length+' recorded · Flagged events '+historyRows.filter(x=>x.alert).length+' · Latest 100 per session';
+ table($('rows'),rows);
+ if(url)URL.revokeObjectURL(url);
+ $('download').href=url=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+ $('download').hidden=!historyRows.length;
+ summarize(historyRows)
+}
+function save(record){historyRows.unshift({utc:new Date().toISOString(),...record});historyRows.length=Math.min(100,historyRows.length);render()}
+$('filter').onchange=render;$('clear').onclick=()=>{historyRows=[];render()};
+function result(title,alert,record){
+ $('state').textContent=title;$('state').className=alert?'warn':'';
+ table($('details'),Object.entries(record).map(([Metric,Value])=>({Metric,Value})))
+}
+const farm=true;
+function evaluate(){
+ let control=val('control'),t=num('temperature'),r;
+ if(checked('broken'))r={status:'Sensor fault'};
+ else if(farm){
+  const moisture=num('moisture'),humidity=num('humidity'),day=num('day'),crop=val('crop'),rain=num('rain');
+  if(!Number.isFinite(rain)||rain<0||!val('rain'))return null;
+  const y=1.2721141752134209+.9534782008141114*moisture-.0025514219133271165*day-.19038285953907938*(crop==='Potato');
+  const target=(crop==='Spinach'?21:18)+(t>32&&humidity<50?2:0);
+  const pump=control==='On'||control==='Auto'&&y<target&&rain<3;
+  r={status:pump?'Water':'Hold',temperature:t,moisture,humidity,crop,rain,target,forecast:+y.toFixed(2),
+  reason:control!=='Auto'?'Manual '+control:rain>=3?'Rain hold':pump?'Forecast below target':'Target met',
+  litres:pump?5:0,schedule:pump?'Next 06:00 · 5 min':'Recheck tomorrow'}
+ }else{
+  const gas=num('gas'),flame=checked('flame'),alarm=flame||gas>=75||t>=70;
+  r={status:alarm?'Alarm':gas>=45||t>=50?'Watch':'Clear',temperature:t,gas,flame,buzzer:alarm,ventilation:control==='On'||control==='Auto'&&gas>=45}
+ }
+ return {...r,alert:['Alarm','Watch','Sensor fault'].includes(r.status),source:'simulator',control}
+}
+let audio;
+function update(){
+ for(const item of document.querySelectorAll('output'))item.textContent=val(item.htmlFor[0]);
+ const r=evaluate();$('record').disabled=!r;
+ if(!r)return result('Enter nonnegative rainfall',true,{});
+ result(r.alert?'Simulation alert · '+r.status:r.status,r.alert,r);
+ if(r.buzzer&&window.AudioContext){
+  audio??=new AudioContext();let osc=audio.createOscillator(),gain=audio.createGain();
+  osc.frequency.value=660;gain.gain.value=.08;osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.3)
+ }
+}
+$('controls').oninput=update;
+$('record').onclick=()=>{const r=evaluate();if(r)save(r)};
+if(farm)$('weather').onclick=async()=>{
+ $('notice').textContent='Loading forecast…';
+ try{
+ const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.02&longitude=76.96&daily=precipitation_sum&timezone=Asia%2FKolkata&forecast_days=1',{signal:AbortSignal.timeout(6000)});
+ const rain=(await res.json()).daily.precipitation_sum[0];if(!Number.isFinite(rain)||rain<0)throw Error();
+ $('rain').value=rain;$('notice').textContent='Coimbatore · Open-Meteo';update()
+ }catch{$('notice').textContent='Forecast unavailable. Enter precipitation manually.'}
+};
+function summarize(rows){
+ if(!farm)return;
+ const values=rows.filter(r=>'litres'in r).reverse().map(r=>r.litres);
+ let n=values.length,total=values.reduce((a,b)=>a+b,0);
+ $('summary').textContent='Simulated cumulative use · '+total+' L · '+(5*n-total)+' L below baseline · Avoided cycles '+values.filter(x=>!x).length+' of '+n;
+ if(!n)return;
+ let canvas=document.createElement('canvas');canvas.width=800;canvas.height=140;$('summary').append(canvas);
+ let c=canvas.getContext('2d');c.strokeStyle='#126355';c.lineWidth=4;c.beginPath();c.moveTo(0,135);let s=0;
+ values.forEach((v,i)=>c.lineTo((i+1)*800/n,135-125*(s+=v)/Math.max(5,total)));c.stroke()
+}
+update();
+
+render()
+</script></html>

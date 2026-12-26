@@ -5,7 +5,7 @@
 
 [![Checks](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System/actions/workflows/verify-app.yml/badge.svg)](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System/actions/workflows/verify-app.yml) [![Pages](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System/actions/workflows/pages.yml/badge.svg)](https://github.com/sreevathshangovinthan638-dev/Precision-Irrigation-System/actions/workflows/pages.yml)
 
-**Streamlit · Python · Ridge · Open-Meteo**
+**GitHub Pages · JavaScript · Ridge · Open-Meteo**
 
 Sensors → Forecast → Crop rule → Simulated pump → Ledger
 
